@@ -1,0 +1,69 @@
+{
+parserClass="com.pavlos.cobol.parser.CobolParser"
+extends="com.intellij.extapi.psi.ASTWrapperPsiElement"
+
+  psiClassPrefix="Cobol"
+  psiImplClassSuffix="Impl"
+  psiPackage="com.pavlos.cobol.psi"
+  psiImplPackage="com.pavlos.cobol.psi.impl"
+
+  elementTypeHolderClass="com.pavlos.cobol.psi.CobolTypes"
+  elementTypeClass="com.pavlos.cobol.psi.CobolElementType"
+  tokenTypeClass="com.pavlos.cobol.psi.CobolTokenType"
+
+  caseInsensitive=true
+
+
+  tokens=[
+    CURRENCY
+    PICCHAR
+    IDENTIFIER
+    LEVEL_NUMBER
+    INTEGER
+    STRING_LITERAL
+    LINE_NUMBER
+    RELOP_EQ
+    RELOP_NEQ
+    RELOP_L
+    RELOP_H
+    RELOP_EQH
+    RELOP_EQL
+    LPAREN
+    RPAREN
+    DOT
+  ]
+}
+
+cobol-source_program ::= [ LINE_NUMBER ] ("IDENTIFICATION" | "ID" ) "DIVISION" DOT program-id-cobol-source-program
+            [ [ LINE_NUMBER ] "DATA" "DIVISION" DOT data-division-content ]
+            [ procedure-division ]
+program-id-cobol-source-program ::= [ LINE_NUMBER ] "PROGRAM-ID" [ DOT ] program-name
+                                    [ [ "IS" ] "INITIAL" [ "PROGRAM" ] ] [ DOT ]
+procedure-division ::= [ LINE_NUMBER ] "PROCEDURE" "DIVISION" DOT
+                         paragraphs
+program-name ::= IDENTIFIER
+
+data-division-content ::= [ [ LINE_NUMBER ] "WORKING-STORAGE" "SECTION" DOT { ( record-description-entry | data-item-description-entry ) }* ]
+data-item-description-entry ::= data-description-entry
+record-description-entry ::= data-description-entry
+data-description-entry ::= [ LINE_NUMBER ] LEVEL_NUMBER IDENTIFIER { data-description-entry-clause }+ DOT
+data-description-entry-clause ::= picture-clause | data-value-clause
+picture-clause ::= ( "PICTURE" | "PIC" ) [ "IS" ] picture-string
+picture-string ::= CURRENCY? (PICCHAR+ ( LPAREN INTEGER RPAREN)?)+
+data-value-clause ::= "VALUE" [ "IS" ] (STRING_LITERAL | INTEGER)
+display-statement ::= "DISPLAY" { ( IDENTIFIER | STRING_LITERAL | INTEGER )  }+
+paragraphs ::= { sentence }* { paragraph }*
+paragraph ::= [ LINE_NUMBER ] paragraph-name DOT { sentence }*
+paragraph-name ::= IDENTIFIER
+sentence ::= [ LINE_NUMBER ] statement-list DOT
+statement-list ::= { statement }+
+statement ::= (perform-statement | stop-statement | display-statement)
+perform-statement ::= "PERFORM" ( procedure-name perform-varying-phrase | perform-varying-phrase statement-list)
+procedure-name ::= IDENTIFIER
+perform-varying-phrase 	::= [ [ "WITH" ] ] "VARYING" ( IDENTIFIER ) "FROM" arithmetic-term "BY" arithmetic-term "UNTIL" condition
+condition ::= arithmetic-term rel-op arithmetic-term
+rel-op ::=     RELOP_EQ |RELOP_NEQ | RELOP_L | RELOP_H |RELOP_EQH | RELOP_EQL
+arithmetic-term ::= IDENTIFIER | INTEGER | LEVEL_NUMBER
+stop-statement 	::= "STOP" ( "RUN" | STRING_LITERAL )
+
+
